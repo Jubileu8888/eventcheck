@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: eventcheck-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: eventcheck
+      MYSQL_USER: eventcheck
+      MYSQL_PASSWORD: eventcheck123
+    ports:
+      - '3306:3306'
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost']
+      timeout: 20s
+      retries: 10
+
+  app:
+    build: .
+    container_name: eventcheck-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://eventcheck:eventcheck123@mysql:3306/eventcheck
+      JWT_SECRET: mude-este-segredo-em-producao-min32chars
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_SOCKET_URL: http://localhost:3001
+      SOCKET_PORT: '3001'
+    ports:
+      - '3000:3000'
+      - '3001:3001'
+
+volumes:
+  mysql_data:
